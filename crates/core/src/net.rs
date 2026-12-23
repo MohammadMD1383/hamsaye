@@ -1001,6 +1001,17 @@ impl Core {
             _ => return Ok(()),
         };
         let here: HashSet<&str> = conns.iter().map(|x| x.user.as_str()).collect();
+        // the invitation must be with the courier before anything that depends on it counts as handed over
+        if kind != "inbox" {
+            let away: Vec<String> = people.iter().filter(|u| !here.contains(u.as_str())).map(|u| inbox_id(u)).collect();
+            drop(c);
+            for i in away {
+                self.courier_push(&i)?;
+            }
+        } else {
+            drop(c);
+        }
+        let c = self.db.lock();
         let relays = conns.iter().filter(|x| people.contains(&x.user) || x.user == me).count();
         if kind != "inbox" && relays >= 2 {
             return Ok(());
