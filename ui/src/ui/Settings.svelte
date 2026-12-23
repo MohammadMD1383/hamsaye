@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight, Bell, Camera, ChevronLeft, ChevronRight, HardDrive, Laptop, Monitor, MonitorSmartphone, Network, Palette, Plus, Radar, Shield, Smartphone, X } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
-  import { ago, bytes } from '../lib/format'
+  import { ago, bytes, rate } from '../lib/format'
   import { avatarFrom } from '../lib/media'
   import { act, fail, isRtl, lang, nameOf, num, people, S, setPresence, setting, t, toast } from '../lib/store.svelte'
   import Avatar from './Avatar.svelte'
@@ -59,8 +59,8 @@
           <div class="add"><input class="field" bind:value={addr} dir="ltr" placeholder="192.168.1.20" aria-label={t('add_address')} /><button class="btn soft" disabled={!addr.trim()} onclick={async () => { if (await act('net.add', { addr })) { addr = ''; loadNet() } }}><Plus size={18} /></button></div>
           <button class="btn soft" disabled={scanning} onclick={scan}><Radar size={19} />{t(scanning ? 'scanning' : 'scan')}</button>
           <h3>{t('connected_n')} ({num(net.conns.length)})</h3>{#each net.conns as x (x.dev)}<div class="row"><Avatar id={x.user} name={people.get(x.user)?.name} src={people.get(x.user)?.avatar} size={34} /><b class="grow cut" dir="auto">{nameOf(x.user)}</b><span class="dim small" dir="ltr">{x.addr}</span></div>{/each}
-          <h3>{t('courier')}</h3>{@render sw('courier', t('courier'), t('courier_d'))}{#if net.carrying}<p class="dim small">{t('carrying', { n: net.carrying, s: bytes(net.carryBytes) })}</p>{/if}
-          <h3>{t('up_limit')}</h3><div class="seg">{#each [0, 1024, 5120, 20480] as v}<button class:on={(S.settings.upKbps ?? 0) === v} onclick={() => setting({ upKbps: v })}>{v ? bytes(v * 1024) + '/s' : t('unlimited')}</button>{/each}</div>{/if}
+          <div style="height:10px"></div>{@render sw('courier', t('courier'), t('courier_d'))}{#if net.carrying}<p class="dim small">{t('carrying', { n: net.carrying, s: bytes(net.carryBytes) })}</p>{/if}
+          <h3>{t('up_limit')}</h3><div class="seg">{#each [0, 1024, 5120, 20480] as v}<button class:on={(S.settings.upKbps ?? 0) === v} onclick={() => setting({ upKbps: v })}>{v ? rate(v * 1024) : t('unlimited')}</button>{/each}</div>{/if}
       {:else if page === 'storage'}
         {#if sto}<div class="row"><b class="grow">{t('st_db')} ({num(sto.messages)})</b><span class="dim">{bytes(sto.db)}</span></div><div class="row"><b class="grow">{t('st_files')}</b><span class="dim">{bytes(sto.files)}</span></div><button class="btn soft" onclick={async () => { await act('storage.clear'); sto = await act('storage') }}>{t('st_clear')}</button><p class="dim small">{t('st_clear_d')}</p><h3>{t('st_dir')}</h3><code dir="ltr">{sto.downloads}</code>{/if}
         <h3>{t('auto_dl')}</h3><div class="seg">{#each [0, 1, 10, 50] as v}<button class:on={S.settings.autoMb === v} onclick={() => setting({ autoMb: v })}>{v ? bytes(v * 1048576) : t('off')}</button>{/each}</div>

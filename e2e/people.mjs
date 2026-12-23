@@ -81,6 +81,7 @@ await finish(async () => {
   await sara.fill('.box input.field', 'تیم فروش'); await sara.locator('.box .row', { hasText: 'Ali' }).click(); await sara.locator('.box .row', { hasText: 'مینا' }).click()
   await sara.shot('10-new-group')
   await sara.locator('.box .btn').last().click()
+  await sara.locator('section .nm', { hasText: 'تیم فروش' }).waitFor()
   await say(sara, 'همه خوش آمدید')
   await mina.locator('.chat', { hasText: 'تیم فروش' }).click()
   await bubble(mina, 'خوش آمدید').waitFor(); ok('group reaches the phone')
@@ -102,6 +103,7 @@ await finish(async () => {
 
   // public room
   await sara.click('nav .new'); await sara.locator('.menu button').last().click(); await sara.fill('.box input.field', 'ناهار امروز'); await sara.locator('.box .btn').last().click()
+  await sara.locator('section .nm', { hasText: 'ناهار' }).waitFor()
   await say(sara, 'امروز پیتزا؟')
   await tab(ali, 2); await until('Ali sees the public room', () => ali.locator('.list .row', { hasText: 'ناهار' }).count())
   await ali.shot('16-rooms'); await ali.locator('.list .row', { hasText: 'ناهار' }).click(); await bubble(ali, 'پیتزا').waitFor(); ok('joining a room brings its history')

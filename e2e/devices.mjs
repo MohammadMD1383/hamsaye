@@ -30,9 +30,12 @@ await finish(async () => {
   await le.stop()
   await phone.fill('textarea[rows="1"]', 'written on the phone'); await phone.click('.go'); await bubble(reza, 'written on the phone').waitFor()
   await say(reza, 'answer while the laptop was off'); await bubble(phone, 'answer while').waitFor()
+  await bubble(phone, 'written on the phone').locator('.tk.read').waitFor()
   await re.stop()
   ;[le, lap] = await reopen('lap')
   await until('the laptop catches up from the phone, sender offline', async () => { if (!(await lap.locator('.bub').count())) await chat(lap, 'Reza').click().catch(() => {}); return (await bubble(lap, 'answer while').count()) && (await bubble(lap, 'written on the phone').count()) })
+
+  await bubble(lap, 'written on the phone').locator('.tk.read').waitFor(); ok('receipts travel between own devices')
 
   // courier: Reza is off, Laleh writes and goes off, Nima carries it to Reza
   await say(lap, 'carried by a neighbour')

@@ -82,7 +82,8 @@ export function gist(m: any): string {
 export function callText(m: any) {
   return m.call.dur ? t('call_ended', { t: dur(m.call.dur) }) : m.user === S.me ? t('no_answer') : t('missed')
 }
-const who = (u: string) => (u === S.me ? t('you') : (people.get(u)?.name ?? '…'))
+/** Isolated, so a Latin name does not flip a Persian sentence and the other way round. */
+const who = (u: string) => (u === S.me ? t('you') : `\u2068${people.get(u)?.name ?? '…'}\u2069`)
 export const ttlName = (s: number) => (s === 3600 ? t('h1') : s === 86400 ? t('d1') : s === 604800 ? t('w1') : s === 2592000 ? t('mo1') : dur(s))
 export function sysText(m: any): string {
   const e = m.sys
@@ -99,3 +100,5 @@ export function sysText(m: any): string {
   return ''
 }
 export const hue = (id: string) => (parseInt(id.slice(0, 6) || '0', 16) * 137) % 360
+
+export const rate = (n: number) => bytes(n) + t('per_s')

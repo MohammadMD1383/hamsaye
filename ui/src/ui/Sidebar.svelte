@@ -64,7 +64,7 @@
 
 <aside>
   <header>
-    <label class="find"><Search size={18} /><input bind:value={q} placeholder={t('search')} aria-label={t('search')} dir="auto" id="find" onkeydown={(e) => { if (e.key === 'Escape') { q = ''; e.currentTarget.blur() } if (e.key === 'Enter' && shown[0]) { openChat(shown[0].id); q = '' } }} />{#if q}<button onclick={() => (q = '')} aria-label={t('close')}><X size={17} /></button>{/if}</label>
+    <label class="find"><Search size={18} /><input bind:value={q} placeholder={t('search')} aria-label={t('search')} dir="auto" id="find" onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); q = ''; e.currentTarget.blur() } if (e.key === 'Enter' && shown[0]) { openChat(shown[0].id); q = '' } }} />{#if q}<button onclick={() => (q = '')} aria-label={t('close')}><X size={17} /></button>{/if}</label>
     <button class="ico" class:on={S.panel === 'settings'} onclick={() => (S.panel = S.panel === 'settings' ? null : 'settings')} aria-label={t('settings')}><Settings size={21} /></button>
   </header>
   {#if !S.up}<div class="re" transition:slide={{ duration: 180 }}>{t('reconnecting')}</div>{/if}

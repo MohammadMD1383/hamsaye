@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte'
   import { ArrowDown, Check, FileText, Pause, Play, X, FolderOpen, FileArchive, FileAudio, FileVideo, FileImage } from '@lucide/svelte'
   import { fileUrl } from '../lib/api'
-  import { bytes, dur } from '../lib/format'
+  import { bytes, dur, rate } from '../lib/format'
   import { act, fileSt, num, S, t, type FileRef } from '../lib/store.svelte'
   let { files, mine = false }: { files: FileRef[]; mine?: boolean } = $props()
   const vis = $derived(files.filter((f) => !f.voice && /^(image|video)\//.test(f.mime) && f.w))
@@ -70,7 +70,7 @@
           {#if f.mime.startsWith('image/')}<img class="full" src={fileUrl(f.root)} alt={f.name} loading="lazy" decoding="async" draggable="false" />{:else}<span class="big"><Play size={26} fill="currentColor" /></span>{/if}
         {:else if s.s === 'loading'}<span class="big">{@render ring(s.p ?? 0)}<X size={20} /></span>
         {:else}<span class="big"><ArrowDown size={24} /></span>{/if}
-        {#if s.s !== 'have' || f.dur}<span class="tag">{f.dur ? dur(f.dur) : bytes(f.size)}{#if s.s === 'loading' && s.bps} · {bytes(s.bps)}/s{/if}</span>{/if}
+        {#if s.s !== 'have' || f.dur}<span class="tag">{f.dur ? dur(f.dur) : bytes(f.size)}{#if s.s === 'loading' && s.bps} · {rate(s.bps)}{/if}</span>{/if}
       </button>
     {/each}
   </div>
@@ -91,7 +91,7 @@
     <div class="file">
       <button class="dot sq" onclick={() => tap(f)} aria-label={s.s === 'have' ? t('open_file') : s.s === 'loading' ? t('cancel') : t('download')}>{#if s.s === 'loading'}{@render ring(s.p ?? 0)}<X size={18} />{:else if s.s === 'remote'}<ArrowDown size={21} />{:else}<I size={21} />{/if}</button>
       <button class="grow meta" onclick={() => tap(f)}><span class="nm" dir="auto">{f.name}</span><span class="sz">
-        {#if s.s === 'loading'}{#if s.src}{bytes(s.done ?? 0)} / {bytes(f.size)}{#if s.bps} · {bytes(s.bps)}/s{/if}{#if (s.src ?? 0) > 1} · {t('from_n', { n: s.src })}{/if}{:else}{t('waiting_source')}{/if}
+        {#if s.s === 'loading'}{#if s.src}{bytes(s.done ?? 0)} / {bytes(f.size)}{#if s.bps} · {rate(s.bps)}{/if}{#if (s.src ?? 0) > 1} · {t('from_n', { n: s.src })}{/if}{:else}{t('waiting_source')}{/if}
         {:else}{bytes(f.size)}{#if s.s === 'have' && !mine} <Check size={13} />{/if}{/if}</span></button>
       {#if s.s === 'have' && S.canPick}<button class="ico sm" onclick={() => open(f, true)} aria-label={t('show_folder')}><FolderOpen size={17} /></button>{/if}
     </div>
