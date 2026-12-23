@@ -70,7 +70,7 @@
         <h3>{t('accent')}</h3><div class="dots">{#each Object.entries(dots) as [k, v]}<button class:on={(S.settings.accent ?? 'teal') === k} style="background:{v}" onclick={() => setting({ accent: k })} aria-label={k}></button>{/each}</div>
         <h3>{t('text_size')}</h3><input type="range" min="13" max="20" step="1" value={S.settings.fs ?? 15} oninput={(e) => (S.settings.fs = +e.currentTarget.value)} onchange={(e) => setting({ fs: +e.currentTarget.value })} aria-label={t('text_size')} />
         {@render sw('wallpaper', t('wallpaper'))}{#if !S.narrow}{@render sw('sendEnter', t('enter_sends'))}{/if}
-      {:else}{@render sw('notify', t('notif_on'))}{@render sw('preview', t('preview'))}{@render sw('sound', t('sound'))}{/if}
+      {:else}{@render sw('notify', t('notif_on'))}{@render sw('preview', t('preview'))}{@render sw('sound', t('sound'))}{#if typeof S.settings.autostart === 'boolean'}{@render sw('autostart', t('autostart'), t('autostart_d'))}{/if}{/if}
     </div>{/key}
   </div>
 </aside>

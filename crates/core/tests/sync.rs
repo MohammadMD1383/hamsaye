@@ -6,7 +6,7 @@ use std::{path::Path, sync::{atomic::Ordering, Arc}, time::Duration};
 use tempfile::TempDir;
 
 async fn node(dir: &Path, name: &str) -> Arc<Core> {
-    Core::start(Config { data: dir.into(), downloads: dir.join("dl"), port: 0, http_port: 0, discovery: false, device_name: format!("{name}-dev"), platform: "test".into() }).await.unwrap()
+    Core::start(Config { data: dir.into(), downloads: dir.join("dl"), port: 0, http_port: 0, discovery: false, device_name: format!("{name}-dev"), platform: "test".into(), locale: "en".into() }).await.unwrap()
 }
 async fn person(name: &str) -> (Arc<Core>, TempDir) {
     let d = TempDir::new().unwrap();

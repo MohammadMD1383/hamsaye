@@ -39,6 +39,8 @@ pub struct Config {
     pub discovery: bool,
     pub device_name: String,
     pub platform: String,
+    /// system language, such as fa-IR
+    pub locale: String,
 }
 
 /// What the desktop or mobile shell can do for the engine.
@@ -86,6 +88,8 @@ pub struct Core {
     pub http_port: AtomicU16,
     pub p2p_port: AtomicU16,
     pub focused: Mutex<HashMap<u64, Option<String>>>,
+    /// call set-up messages kept for an interface that is not open yet
+    pub ringing: Mutex<Vec<(i64, Value)>>,
     pub stopped: AtomicBool,
     pub tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
 }
@@ -117,6 +121,7 @@ impl Core {
             http_port: AtomicU16::new(0),
             p2p_port: AtomicU16::new(0),
             focused: Mutex::default(),
+            ringing: Mutex::default(),
             stopped: AtomicBool::new(false),
             tasks: Mutex::default(),
             cfg,
@@ -147,10 +152,31 @@ impl Core {
         let _ = self.ui.send(v.to_string().into());
     }
 
+    /// Whether the person reads Persian; for the few texts the engine writes itself.
+    pub fn persian(&self) -> bool {
+        match self.settings()["lang"].as_str() {
+            Some("fa") => true,
+            Some("en") => false,
+            _ => self.cfg.locale.starts_with("fa"),
+        }
+    }
+
+    /// Merges `p` into the settings and tells the interface.
+    pub fn set_settings(&self, p: Value) -> Result<()> {
+        let mut cur = self.settings();
+        if let (Some(a), Some(b)) = (cur.as_object_mut(), p.as_object()) {
+            a.extend(b.clone());
+        }
+        db::kv_set(&self.db.lock(), "settings", &cur.to_string())?;
+        self.set_upload_limit(cur["upKbps"].as_i64().unwrap_or(0));
+        self.emit(json!({"ev":"settings","settings":cur}));
+        Ok(())
+    }
+
     pub fn settings(&self) -> Value {
         let mut s = json!({
             "courier": true, "courierMb": 256, "upKbps": 0, "autoMb": 10, "notify": true, "preview": true,
-            "theme": "auto", "accent": "teal", "lang": "auto", "sound": true, "sendEnter": true, "receipts": true
+            "theme": "auto", "accent": "teal", "lang": "auto", "sound": true, "sendEnter": true
         });
         if let Ok(Some(v)) = db::kv_get(&self.db.lock(), "settings") {
             if let Ok(Value::Object(m)) = serde_json::from_str(&v) {

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Hamsaye",
+  "version": "1.0.0",
+  "identifier": "org.hamsaye.desktop",
+  "build": { "frontendDist": "../ui/dist", "beforeBuildCommand": "" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "SocialNetworking",
+    "copyright": "MIT",
+    "shortDescription": "Messenger for one network, without a server",
+    "longDescription": "Chat, calls and fast file sharing between the devices of a team. Nothing leaves the network and there is no server to run.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "linux": { "deb": { "depends": [], "section": "net" } },
+    "macOS": { "minimumSystemVersion": "11.0", "infoPlist": "Info.plist", "entitlements": "entitlements.plist", "signingIdentity": "-" },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "perMachine", "installerHooks": "windows/hooks.nsh", "languages": ["English", "Farsi"], "displayLanguageSelector": true }
+    }
+  }
+}

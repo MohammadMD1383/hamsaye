@@ -56,13 +56,7 @@ pub async fn call(core: &Arc<Core>, client: u64, m: &str, p: Value) -> Result<Va
             OK
         }
         "settings.set" => {
-            let mut cur = core.settings();
-            if let (Some(a), Some(b)) = (cur.as_object_mut(), p.as_object()) {
-                a.extend(b.clone());
-            }
-            db::kv_set(&core.db.lock(), "settings", &cur.to_string())?;
-            core.set_upload_limit(cur["upKbps"].as_i64().unwrap_or(0));
-            core.emit(json!({"ev":"settings","settings":cur}));
+            core.set_settings(p)?;
             OK
         }
         "focus" => {
@@ -284,6 +278,12 @@ pub async fn call(core: &Arc<Core>, client: u64, m: &str, p: Value) -> Result<Va
         }
         "signal" => {
             let data = p["data"].to_string();
+            {
+                let mut r = core.ringing.lock();
+                if r.first().map_or(false, |(_, o)| p["data"]["id"] == crate::net::call_id(o)) {
+                    r.clear();
+                }
+            }
             let conns = match p["dev"].as_str() {
                 Some(d) => core.net.get(d).into_iter().collect(),
                 None => core.net.of_user(s(&p, "user")?),
@@ -293,6 +293,7 @@ pub async fn call(core: &Arc<Core>, client: u64, m: &str, p: Value) -> Result<Va
             }
             conns.len().into()
         }
+        "ringing" => core.ringing.lock().iter().filter(|(t, _)| crate::now() - t < 40_000).map(|(_, e)| e.clone()).collect::<Vec<_>>().into(),
         "link.start" => core.link_start()?,
         "link.stop" => {
             *core.link.lock() = None;

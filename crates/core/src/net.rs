@@ -12,7 +12,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use parking_lot::Mutex;
 use rand::{seq::SliceRandom, Rng};
 use rusqlite::{params, Connection};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     net::SocketAddr,
@@ -204,7 +204,10 @@ pub struct Net {
     due: Mutex<HashMap<String, i64>>,
     later: Mutex<Vec<(i64, String, String)>>,
     pub presence: Mutex<String>,
-    pub wake: Notify,
+    /// something new is due: work through it now
+    poke: Notify,
+    /// somebody new was seen: try to reach them now
+    pub(crate) dial_now: Notify,
     ids: AtomicU64,
     /// devices seen in linking mode: address -> last seen
     pub linkable: Mutex<HashMap<String, i64>>,
@@ -217,7 +220,8 @@ impl Default for Net {
             due: Default::default(),
             later: Default::default(),
             presence: Mutex::new("on".into()),
-            wake: Notify::new(),
+            poke: Notify::new(),
+            dial_now: Notify::new(),
             ids: AtomicU64::new(1),
             linkable: Default::default(),
         }
@@ -272,6 +276,7 @@ impl Net {
             e.fails = 0;
             e.next = e.next.min(now() + 500);
         }
+        self.dial_now.notify_one();
     }
 }
 
@@ -285,6 +290,10 @@ pub fn own_addrs() -> Vec<String> {
             _ => None,
         })
         .collect()
+}
+
+pub fn call_id(ev: &Value) -> String {
+    serde_json::from_str::<Value>(ev["data"].as_str().unwrap_or("")).unwrap_or_default()["id"].as_str().unwrap_or("").into()
 }
 
 pub async fn spawn(core: Arc<Core>) -> Result<()> {
@@ -335,12 +344,18 @@ pub async fn spawn(core: Arc<Core>) -> Result<()> {
 }
 
 async fn ticker(core: Arc<Core>) {
-    let mut n = 0u64;
-    let mut iv = tokio::time::interval(Duration::from_millis(50));
-    iv.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let (mut second, mut ping, mut repair) = (0i64, now() + 8_000, now() + 60_000);
     while !core.stopped.load(Ordering::Relaxed) {
-        iv.tick().await;
-        n += 1;
+        // sleep until something is due, so an idle phone stays idle
+        let next = {
+            let a = core.net.due.lock().values().min().copied();
+            let b = core.net.later.lock().iter().map(|x| x.0).min();
+            a.into_iter().chain(b).min().unwrap_or(i64::MAX).min(now() + 1000)
+        };
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_millis((next - now()).clamp(5, 1000) as u64)) => {}
+            _ = core.net.poke.notified() => continue,
+        }
         let t = now();
         let due: Vec<String> = {
             let mut d = core.net.due.lock();
@@ -369,21 +384,25 @@ async fn ticker(core: Arc<Core>) {
         if core.me.read().is_none() {
             continue;
         }
-        if n % 20 == 0 {
+        if t >= second {
+            second = t + 1000;
             if let Err(e) = core.sweep() {
                 tracing::warn!("sweep: {e:#}");
             }
         }
-        if n % 160 == 0 {
+        if t >= ping {
+            ping = t + 8_000;
             for c in core.net.all() {
                 if t - c.last_rx.load(Ordering::Relaxed) > 25_000 {
                     c.close();
                 } else {
                     c.send(Frame::Ping);
+                    let _ = core.offer_carried(&c);
                 }
             }
         }
-        if n % 1200 == 0 {
+        if t >= repair {
+            repair = t + 60_000;
             // background repair: compare everything with two random neighbours
             let mut v = core.net.all();
             v.shuffle(&mut rand::thread_rng());
@@ -397,7 +416,11 @@ async fn ticker(core: Arc<Core>) {
 
 async fn dialer(core: Arc<Core>) {
     while !core.stopped.load(Ordering::Relaxed) {
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        let wait = core.net.cands.lock().values().filter(|c| !c.busy).map(|c| c.next).filter(|n| *n > now()).min().unwrap_or(i64::MAX);
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_millis(wait.saturating_sub(now()).clamp(50, 2000) as u64)) => {}
+            _ = core.net.dial_now.notified() => {}
+        }
         let Some(me) = core.me.read().clone() else { continue };
         let t = now();
         let online: HashSet<String> = core.net.conns.lock().keys().cloned().collect();
@@ -455,7 +478,25 @@ impl Core {
             c.next = 0;
             c.fails = 0;
         }
+        self.net.dial_now.notify_one();
         Ok(())
+    }
+
+    /// The network changed or the device woke up: drop dead connections and look for everyone again.
+    pub fn wake(&self) {
+        let t = now();
+        for c in self.net.all() {
+            if t - c.last_rx.load(Ordering::Relaxed) > 20_000 {
+                c.close();
+            } else {
+                c.send(Frame::Ping);
+            }
+        }
+        for c in self.net.cands.lock().values_mut() {
+            c.next = c.next.min(t);
+            c.fails = 0;
+        }
+        self.net.dial_now.notify_one();
     }
 
     pub async fn connect_tcp(addr: &str) -> Result<TcpStream> {
@@ -612,6 +653,7 @@ impl Core {
             let mut m = self.net.conns.lock();
             if m.get(&dev).map_or(false, |c| c.id == conn.id) {
                 m.remove(&dev);
+                self.net.dial_now.notify_one();
             }
         }
         let _ = self.db.lock().execute("UPDATE devices SET seen=? WHERE dev=?", params![now(), dev]);
@@ -661,6 +703,17 @@ impl Core {
         Ok(())
     }
 
+    /// Tells a person what we still hold for them. They ask for it, or answer that they already have it.
+    fn offer_carried(&self, conn: &Conn) -> Result<()> {
+        let c = self.db.lock();
+        let mut q = c.prepare_cached("SELECT DISTINCT chat FROM carry_to WHERE user=?")?;
+        let v: Vec<String> = q.query_map([&conn.user], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        for chat in v {
+            conn.send(Frame::Have { vv: carry_vv(&c, &chat)?, chat, marks: String::new(), now: true });
+        }
+        Ok(())
+    }
+
     /// Compares every chat we share with this peer.
     pub fn greet(self: &Arc<Self>, conn: &Arc<Conn>) -> Result<()> {
         let me = self.my_user();
@@ -692,12 +745,8 @@ impl Core {
                     push.push(chat);
                 }
             }
-            let mut q = c.prepare_cached("SELECT DISTINCT chat FROM carry_to WHERE user=?")?;
-            let v: Vec<String> = q.query_map([&conn.user], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-            for chat in v {
-                conn.send(Frame::Have { vv: carry_vv(&c, &chat)?, chat, marks: String::new(), now: true });
-            }
         }
+        self.offer_carried(conn)?;
         let ask = {
             let c = self.db.lock();
             match db::kv_get(&c, "restored")? {
@@ -723,6 +772,7 @@ impl Core {
     pub fn announce_soon(&self, chat: &str) {
         let at = now() + rand::thread_rng().gen_range(30..180);
         self.net.due.lock().entry(chat.into()).or_insert(at);
+        self.net.poke.notify_one();
     }
 
     pub fn announce_new(self: &Arc<Self>, chat: &str) {
@@ -856,6 +906,15 @@ impl Core {
                     return Ok(());
                 }
                 conn.have.lock().insert(chat.clone(), vv.clone());
+                if !ok && !vv.is_empty() {
+                    // a courier asks what is left to deliver; our earlier answer may have been lost with the connection.
+                    // Say no more than it already knows.
+                    let have: VV = vv.iter().filter_map(|(d, s)| mine.get(d).map(|m| (d.clone(), *s.min(m)))).collect();
+                    let said = format!("{have:?}");
+                    if conn.sent_marks.lock().insert(format!("courier:{chat}"), said.clone()) != Some(said) {
+                        conn.send(Frame::Have { chat: chat.clone(), vv: have, marks: String::new(), now: true });
+                    }
+                }
                 if ok && vv_exceeds(&mine, &vv) {
                     if at_once {
                         self.send_missing(conn, &chat)?;
@@ -863,6 +922,7 @@ impl Core {
                         // the author is probably already sending it; step in only if it is still missing shortly
                         let at = now() + rand::thread_rng().gen_range(300..900);
                         self.net.later.lock().push((at, conn.dev.clone(), chat.clone()));
+                        self.net.poke.notify_one();
                     }
                 }
                 if vv_exceeds(&vv, &mine) {
@@ -913,7 +973,11 @@ impl Core {
                 // a courier only learns from our answer that it can let go of these
                 let courier = !entitled(&self.db.lock(), &chat, &conn.user, &me)?;
                 if again && !stuck || courier {
-                    self.send_have(conn, &chat)?;
+                    // two devices can connect to each other twice; answer on the connection that stays
+                    match self.net.get(&conn.dev) {
+                        Some(live) => self.send_have(&live, &chat)?,
+                        None => self.send_have(conn, &chat)?,
+                    }
                 }
             }
             Frame::Marks { items } => self.write(|c, fx| {
@@ -974,7 +1038,7 @@ impl Core {
             }
             Frame::Signal { data } => {
                 if data.len() < 200_000 && !db::state_get(&self.db.lock(), &format!("block:{}", conn.user))?.map_or(false, |v| v == true) {
-                    self.emit(json!({"ev":"signal","user":conn.user,"dev":conn.dev,"data":data}));
+                    self.on_signal(&conn.user, &conn.dev, data);
                 }
             }
             Frame::FileWho { root } => self.file_who(conn, root)?,
@@ -982,6 +1046,37 @@ impl Core {
             _ => {}
         }
         Ok(())
+    }
+
+    // ---- calls ----
+
+    /// Hands a call set-up message to the interface. If none is open the call still rings:
+    /// a notification goes out, and the messages wait for the window it opens.
+    fn on_signal(&self, user: &str, dev: &str, data: String) {
+        let ev = json!({"ev":"signal","user":user,"dev":dev,"data":data});
+        let d: Value = serde_json::from_str(&data).unwrap_or_default();
+        let id = d["id"].as_str().unwrap_or("").to_string();
+        {
+            let mut r = self.ringing.lock();
+            match d["k"].as_str() {
+                Some("offer") => *r = vec![(now(), ev.clone())],
+                Some("ice") if r.first().map_or(false, |(_, o)| call_id(o) == id) && r.len() < 100 => r.push((now(), ev.clone())),
+                Some("end" | "taken") if r.first().map_or(false, |(_, o)| call_id(o) == id) => r.clear(),
+                _ => {}
+            }
+        }
+        let seen = self.focused.lock().values().any(|f| f.is_some());
+        if d["k"] == "offer" && !seen && self.settings()["notify"] != false {
+            let name: String = self.db.lock().query_row("SELECT name FROM profiles WHERE user=?", [user], |r| r.get(0)).unwrap_or_default();
+            let text = match (self.persian(), d["video"] == true) {
+                (true, false) => "تماس صوتی",
+                (true, true) => "تماس تصویری",
+                (false, false) => "is calling you",
+                (false, true) => "is calling you with video",
+            };
+            self.shell.read().clone().notify(&name, text, &crate::identity::dm_id(&self.my_user(), user));
+        }
+        self.emit(ev);
     }
 
     // ---- couriers ----
@@ -1024,6 +1119,12 @@ impl Core {
             let mut rows = q.query([chat, u])?;
             while let Some(r) = rows.next()? {
                 merge_vv(&mut got, &parse_vv(&r.get::<_, String>(0)?));
+            }
+            // nobody needs their own words carried back to them
+            for (d, n) in &mine {
+                if db::device_user(&c, d)?.map_or(false, |x| &x.0 == u) {
+                    got.insert(d.clone(), *n);
+                }
             }
             if vv_exceeds(&mine, &got) {
                 away.push(u.clone());

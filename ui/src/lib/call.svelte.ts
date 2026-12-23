@@ -175,6 +175,7 @@ export const R = $state({ video: true })
 export async function onSignal(user: string, dev: string, d: any) {
   if (d.k === 'offer') {
     if (!canCall) return
+    if (C.id === d.id) return
     if (C.st !== 'idle') return void rpc('signal', { user, dev, data: { k: 'busy', id: d.id } })
     Object.assign(C, { id: d.id, user, dev, video: d.video, out: false, st: 'ringing' })
     R.video = d.video

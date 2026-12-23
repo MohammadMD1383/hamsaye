@@ -27,6 +27,7 @@ async fn main() -> anyhow::Result<()> {
         discovery: true,
         device_name: "Office node".into(),
         platform: std::env::consts::OS.into(),
+        locale: std::env::var("LANG").unwrap_or_default(),
     };
     let mut setup = None;
     let mut team = None;

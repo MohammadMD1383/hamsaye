@@ -11,7 +11,7 @@ export type Xfer = { s: 'have' | 'remote' | 'loading'; p?: number; bps?: number;
 export type Message = { id: string; chat: string; ts: number; user: string; kind: 'msg' | 'sys'; text?: string; files?: FileRef[]; reply?: string; quoted?: any; fwd?: string; poll?: any; votes?: Record<string, number[]>; closed?: boolean; reactions?: Record<string, string[]>; edited?: number; pinned?: boolean; exp?: number; mentions?: string[]; rcpt?: { d: number; r: number; of: number; c: boolean }; sys?: any; call?: any; fresh?: boolean; deleted?: boolean }
 
 export const S = $state({
-  loaded: false, up: false, ready: false, removed: false, me: '', dev: '', main: false, canPick: false, version: '', device: '',
+  loaded: false, up: false, ready: false, removed: false, me: '', dev: '', main: false, canPick: false, drag: false, version: '', device: '',
   settings: {} as any,
   tab: 'chats' as 'chats' | 'people' | 'rooms',
   open: null as string | null,
@@ -88,6 +88,13 @@ async function load() {
   const ids = new Set(d.chats.map((c: Chat) => c.id))
   for (const k of chats.keys()) if (!ids.has(k)) chats.delete(k)
   for (const c of d.chats) chats.set(c.id, c)
+  if (S.ready) for (const e of await call('ringing')) onSignal(e.user, e.dev, JSON.parse(e.data))
+  // opened from a notification while the window was closed
+  const want = /#chat=(.+)/.exec(location.hash)?.[1]
+  if (want) {
+    history.replaceState(null, '', location.pathname)
+    if (chats.has(want)) openChat(want)
+  }
   S.loaded = true
   if (S.open) reload()
   sendFocus()
@@ -192,6 +199,7 @@ function onEvent(e: any) {
       S.open = null
       return
     }
+    case 'drag': return void (S.drag = e.on)
     case 'dropped': return dropped?.(e.files)
     case 'resync': return void load()
   }
@@ -275,6 +283,16 @@ export async function openChat(id: string, msg?: string) {
       W.busy = false
     }
   }
+}
+/** The phone's back button: closes what is on top. False means there was nothing left to close. */
+;(window as any).hamsayeBack = () => {
+  if (S.viewer) S.viewer = null
+  else if (S.menu) S.menu = null
+  else if (S.modal) S.modal = null
+  else if (S.panel) S.panel = null
+  else if (S.open) closeChat()
+  else return false
+  return true
 }
 export const closeChat = () => {
   S.open = null

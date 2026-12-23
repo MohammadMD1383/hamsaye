@@ -156,7 +156,7 @@ impl Core {
             }
             Ok(())
         })?;
-        self.net.wake.notify_waiters();
+        self.net.dial_now.notify_one();
         Ok(())
     }
 
@@ -182,7 +182,7 @@ impl Core {
             }
             Ok(())
         })?;
-        self.net.wake.notify_waiters();
+        self.net.dial_now.notify_one();
         Ok(())
     }
 

@@ -1,0 +1,10 @@
+{
+  "name": "hamsaye",
+  "private": true,
+  "scripts": {
+    "ui": "npm --prefix ui ci && npm --prefix ui run build",
+    "app": "cd app && tauri build",
+    "test": "cargo test -p hamsaye-core"
+  },
+  "devDependencies": { "@tauri-apps/cli": "^2.13.1" }
+}

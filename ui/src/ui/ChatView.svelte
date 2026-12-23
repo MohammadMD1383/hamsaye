@@ -122,7 +122,7 @@
   </div>
   {#if !near || !W.atEnd}<button class="down" onclick={toEnd} aria-label="↓" transition:scale={{ start: 0.5, duration: 180 }}><ArrowDown size={21} />{#if c.unread}<em class="badge">{num(c.unread)}</em>{/if}</button>{/if}
   {#key c.id}<Composer bind:this={comp} {c} bind:replyTo bind:editing sent={toEnd} />{/key}
-  {#if over}<div class="drop" transition:fade={{ duration: 120 }}><Upload size={44} /><b>{t('drop_here')}</b></div>{/if}
+  {#if over || S.drag}<div class="drop" transition:fade={{ duration: 120 }}><Upload size={44} /><b>{t('drop_here')}</b></div>{/if}
 </section>
 
 <style>
