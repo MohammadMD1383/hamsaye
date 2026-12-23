@@ -1,9 +1,11 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-val keys = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> java.util.Properties().apply { f.inputStream().use(::load) } }
+val keys = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
 android {
     namespace = "org.hamsaye.app"
