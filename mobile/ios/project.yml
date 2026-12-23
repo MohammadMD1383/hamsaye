@@ -1,0 +1,41 @@
+# `xcodegen` turns this into Hamsaye.xcodeproj
+name: Hamsaye
+options: { bundleIdPrefix: org.hamsaye, deploymentTarget: { iOS: "15.0" } }
+targets:
+  Hamsaye:
+    type: application
+    platform: iOS
+    sources: [Hamsaye]
+    preBuildScripts:
+      - name: Build engine
+        script: '"$SRCROOT/build-engine.sh"'
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.hamsaye.app
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Hamsaye/Engine.h
+        LIBRARY_SEARCH_PATHS: ["$(SRCROOT)/build/$(PLATFORM_NAME)"]
+        OTHER_LDFLAGS: ["-lhamsaye_mobile"]
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Hamsaye/Info.plist
+      properties:
+        CFBundleDisplayName: Hamsaye
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, fa]
+        UILaunchScreen: { UIColorName: Ground }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocalNetworkUsageDescription: Hamsaye finds your team's devices on this network and talks to them directly.
+        NSBonjourServices: [_hamsaye._tcp]
+        NSMicrophoneUsageDescription: For calls and voice messages.
+        NSCameraUsageDescription: For video calls and photos.
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true

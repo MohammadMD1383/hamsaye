@@ -1,4 +1,5 @@
 //! Finding other devices: a small UDP announcement everywhere it is allowed, plus DNS-SD (Bonjour).
+#![cfg_attr(target_os = "ios", allow(unused_imports))]
 use crate::{crypto, net::own_addrs, now, Core};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};

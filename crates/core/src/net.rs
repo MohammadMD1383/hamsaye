@@ -794,7 +794,7 @@ impl Core {
             }
             if t.len() > 12 {
                 let authors: HashSet<String> = {
-                    let mut q = c.prepare_cached("SELECT dev FROM envs WHERE chat=? ORDER BY ts DESC LIMIT 20")?;
+                    let mut q = c.prepare_cached("SELECT dev FROM msgs WHERE chat=? ORDER BY ts DESC LIMIT 20")?;
                     let v = q.query_map([chat], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
                     v
                 };

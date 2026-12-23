@@ -43,6 +43,12 @@ pub fn wake() {
     with(|c| c.wake());
 }
 
+/// Registers a file from the device and returns its reference as JSON.
+pub fn add(path: String, name: String) -> Option<String> {
+    let core = ENGINE.lock().unwrap_or_else(|p| p.into_inner()).as_ref()?.core.clone();
+    core.add_path(std::path::Path::new(&path), Some(&name)).ok().and_then(|r| serde_json::to_string(&r).ok())
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use super::*;
@@ -97,6 +103,11 @@ mod android {
                 std::ptr::null_mut()
             }
         }
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_org_hamsaye_app_Engine_nativeAdd(mut env: JNIEnv, _: JClass, path: JString, name: JString) -> jstring {
+        let (p, n) = (text(&mut env, &path), text(&mut env, &name));
+        super::add(p, n).and_then(|s| env.new_string(s).ok()).map_or(std::ptr::null_mut(), |s| s.into_raw())
     }
     #[no_mangle]
     pub extern "system" fn Java_org_hamsaye_app_Engine_nativeStop(_: JNIEnv, _: JClass) {

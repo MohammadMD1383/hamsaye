@@ -200,7 +200,7 @@ function onEvent(e: any) {
       return
     }
     case 'drag': return void (S.drag = e.on)
-    case 'dropped': return dropped?.(e.files)
+    case 'dropped': return S.open && dropped ? dropped(e.files) : e.files.length ? void (S.modal = { kind: 'forward', share: true, msgs: [{ text: '', files: e.files }] }) : undefined
     case 'resync': return void load()
   }
 }
@@ -294,6 +294,9 @@ export async function openChat(id: string, msg?: string) {
   else return false
   return true
 }
+;(window as any).hamsayeOpen = (chat: string) => S.ready && chats.has(chat) && (openChat(chat), true)
+/** Something another app shared: choose who gets it. */
+;(window as any).hamsayeShare = (m: { text: string; files: FileRef[] }) => S.ready && ((S.modal = { kind: 'forward', share: true, msgs: [m] }), true)
 export const closeChat = () => {
   S.open = null
   S.panel = null

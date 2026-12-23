@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hamsaye</string>
+    <string name="running">Receiving messages from this network</string>
+    <string name="ch_messages">Messages and calls</string>
+    <string name="ch_running">Staying connected</string>
+    <string name="failed">Hamsaye could not start</string>
+</resources>

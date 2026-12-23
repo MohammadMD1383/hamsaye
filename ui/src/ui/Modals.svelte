@@ -61,7 +61,7 @@
   {:else if m.kind === 'add'}
     <Modal title={t('add_members')}>{@render search()}{@render choose()}{#snippet foot()}<button class="btn" disabled={!sel.length} onclick={async () => { if (await act('group.add', { chat: m.chat, users: sel })) close() }}>{t('add_members')}</button>{/snippet}</Modal>
   {:else if m.kind === 'forward'}
-    <Modal title={t('forward_to')}>{@render search()}{#each targets as c (c.id)}<button class="row" onclick={() => flip(c.id)} role="checkbox" aria-checked={sel.includes(c.id)}><Avatar id={c.kind === 'dm' ? c.peer : c.id} name={chatName(c)} src={chatAvatar(c)} kind={c.kind} size={40} /><b class="grow cut" dir="auto">{chatName(c)}</b>{@render box(sel.includes(c.id))}</button>{/each}{#snippet foot()}<button class="btn" disabled={!sel.length} onclick={forward}>{t('forward')}</button>{/snippet}</Modal>
+    <Modal title={t(m.share ? 'send_to' : 'forward_to')}>{@render search()}{#each targets as c (c.id)}<button class="row" onclick={() => flip(c.id)} role="checkbox" aria-checked={sel.includes(c.id)}><Avatar id={c.kind === 'dm' ? c.peer : c.id} name={chatName(c)} src={chatAvatar(c)} kind={c.kind} size={40} /><b class="grow cut" dir="auto">{chatName(c)}</b>{@render box(sel.includes(c.id))}</button>{/each}{#snippet foot()}<button class="btn" disabled={!sel.length} onclick={forward}>{t(m.share ? 'send' : 'forward')}</button>{/snippet}</Modal>
   {:else if m.kind === 'confirm'}
     <Modal title={m.yes}><p>{m.text}</p>{#snippet foot()}<button class="btn plain" onclick={close}>{t('cancel')}</button><button class="btn" class:bad={m.bad} data-first onclick={() => { m.do(); close() }}>{m.yes}</button>{/snippet}</Modal>
   {:else if m.kind === 'delete'}

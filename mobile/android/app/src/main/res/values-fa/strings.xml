@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">همسایه</string>
+    <string name="running">پیام‌های این شبکه دریافت می‌شود</string>
+    <string name="ch_messages">پیام‌ها و تماس‌ها</string>
+    <string name="ch_running">متصل ماندن</string>
+    <string name="failed">همسایه اجرا نشد</string>
+</resources>

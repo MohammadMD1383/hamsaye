@@ -33,6 +33,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(body, tokenize='unicode61 remo
 CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, val TEXT NOT NULL, ts INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS files(root TEXT PRIMARY KEY, name TEXT NOT NULL, size INTEGER NOT NULL, mime TEXT NOT NULL, path TEXT, state TEXT NOT NULL, bits BLOB, manifest BLOB, mtime INTEGER, ts INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS file_refs(root TEXT NOT NULL, chat TEXT NOT NULL, msg TEXT NOT NULL, PRIMARY KEY(root,msg)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS file_refs_msg ON file_refs(msg);
 CREATE TABLE IF NOT EXISTS carry(chat TEXT NOT NULL, dev TEXT NOT NULL, seq INTEGER NOT NULL, env BLOB NOT NULL, size INTEGER NOT NULL, added INTEGER NOT NULL, src TEXT NOT NULL, PRIMARY KEY(chat,dev,seq));
 CREATE TABLE IF NOT EXISTS carry_to(user TEXT NOT NULL, chat TEXT NOT NULL, dev TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(user,chat,dev,seq)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS carried(chat TEXT NOT NULL, dev TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(chat,dev)) WITHOUT ROWID;
@@ -66,7 +67,11 @@ pub fn state_get(c: &Connection, k: &str) -> Result<Option<serde_json::Value>> {
 }
 
 pub fn chat_vv(c: &Connection, chat: &str) -> Result<VV> {
-    let mut st = c.prepare_cached("SELECT dev, MAX(seq) FROM envs WHERE chat=? GROUP BY dev")?;
+    // hops from device to device in the index instead of reading the whole history
+    let mut st = c.prepare_cached(
+        "WITH RECURSIVE d(dev) AS (SELECT min(dev) FROM envs WHERE chat=?1 UNION ALL SELECT (SELECT min(dev) FROM envs WHERE chat=?1 AND dev>d.dev) FROM d WHERE d.dev IS NOT NULL)
+         SELECT dev,(SELECT max(seq) FROM envs WHERE chat=?1 AND dev=d.dev) FROM d WHERE dev IS NOT NULL",
+    )?;
     let r = st.query_map([chat], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? as u64)))?;
     Ok(r.collect::<rusqlite::Result<_>>()?)
 }

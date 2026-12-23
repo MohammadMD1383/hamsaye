@@ -968,11 +968,14 @@ impl Core {
         let me = self.me.read().clone().ok_or_else(|| anyhow!("no identity"))?;
         let mut rv = self.my_marks(c, chat)?;
         let mut seen = VV::new();
-        {
-            let mut q = c.prepare_cached("SELECT dev,max(seq) FROM envs WHERE chat=? AND ts<=? GROUP BY dev")?;
-            let mut rows = q.query(params![chat, upto])?;
-            while let Some(r) = rows.next()? {
-                seen.insert(r.get(0)?, r.get::<_, i64>(1)? as u64);
+        for (dev, top) in chat_vv(c, chat)? {
+            let from = rv.get(&dev).copied().unwrap_or(0);
+            if top > from {
+                // only what is not read yet has to be looked at
+                let n: Option<i64> = if upto == i64::MAX { Some(top as i64) } else { c.prepare_cached("SELECT max(seq) FROM envs WHERE chat=? AND dev=? AND seq>? AND ts<=?")?.query_row(params![chat, dev, from as i64, upto], |r| r.get(0))? };
+                if let Some(n) = n {
+                    seen.insert(dev, n as u64);
+                }
             }
         }
         if !db::vv_exceeds(&seen, &rv) {
@@ -1141,8 +1144,8 @@ impl Core {
         let (mut unread, mut mention) = (0, 0);
         for (dev, top) in chat_vv(c, chat)? {
             let from = rv.get(&dev).copied().unwrap_or(0);
-            if from < top {
-                let (a, b): (i64, i64) = c.prepare_cached("SELECT count(*),coalesce(sum(mention),0) FROM msgs WHERE chat=? AND dev=? AND seq>? AND user<>? AND kind='msg' AND hidden=0 AND deleted=0 AND ts>?")?.query_row(params![chat, dev, from as i64, me, joined - 86_400_000], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            if from < top && db::device_user(c, &dev)?.map(|x| x.0).as_deref() != Some(&me) {
+                let (a, b): (i64, i64) = c.prepare_cached("SELECT count(*),coalesce(sum(mention),0) FROM (SELECT mention FROM msgs WHERE chat=? AND dev=? AND seq>? AND user<>? AND kind='msg' AND hidden=0 AND deleted=0 AND ts>? LIMIT 1000)")?.query_row(params![chat, dev, from as i64, me, joined - 86_400_000], |r| Ok((r.get(0)?, r.get(1)?)))?;
                 unread += a;
                 mention += b;
             }
