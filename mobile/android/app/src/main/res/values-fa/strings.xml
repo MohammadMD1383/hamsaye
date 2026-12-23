@@ -5,4 +5,5 @@
     <string name="ch_messages">پیام‌ها و تماس‌ها</string>
     <string name="ch_running">متصل ماندن</string>
     <string name="failed">همسایه اجرا نشد</string>
+    <string name="webview">«WebView سیستم اندروید» پی‌درپی از کار می‌افتد. آن را در گوگل‌پلی به‌روز کنید و دوباره همسایه را باز کنید.</string>
 </resources>

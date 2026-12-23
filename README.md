@@ -34,4 +34,4 @@ A messenger for one network, without a server. The devices of a team are the ser
 - [Building](docs/BUILDING.md) for each platform
 - [What was tested](docs/TESTED.md), and what was not
 
-MIT licence.
+MIT licence. [Work of others](docs/THIRD_PARTY.md).

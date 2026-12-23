@@ -6,7 +6,7 @@ Version 1.0.0, December 2026. Everything here was tested on one Linux machine. *
 |---|---|---|---|
 | Linux | deb, rpm, AppImage | deb and AppImage installed and opened on Ubuntu 24.04: set-up, closing to the tray, reopening | The rpm was not installed. No calls, because the system's web view has none. |
 | Windows | Installer (x64) | The *engine* ran under Wine and exchanged messages and 64 MB files, with Persian names, with a Linux engine | The installer, the window, tray, notifications and calls on real Windows |
-| Android | APK (arm64, armv7, x86-64) | ANDROID_RUN | Real phones: battery savers, notifications, camera, calls |
+| Android | APK (arm64, armv7, x86-64) | Installed in an Android 14 emulator. The app's engine ran in its background service, came back by itself after being killed, exchanged messages and a 20 MB file with a Linux engine, and showed a notification | The app's window: the emulator's web view cannot run here (it also crashes on a plain page in Android's own viewer), so the phone interface was driven from a desktop browser. Real phones: battery savers, camera, calls |
 | macOS | No | No. The app's code passes the compiler's checks for macOS | Everything else. Needs a Mac or the GitHub workflow |
 | iOS | No | No. The engine passes the compiler's checks for iOS; the Swift file only passed a syntax check | Everything else. Needs a Mac or the GitHub workflow |
 

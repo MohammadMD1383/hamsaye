@@ -5,4 +5,5 @@
     <string name="ch_messages">Messages and calls</string>
     <string name="ch_running">Staying connected</string>
     <string name="failed">Hamsaye could not start</string>
+    <string name="webview">Android System WebView keeps stopping. Update it in Google Play, then open Hamsaye again.</string>
 </resources>

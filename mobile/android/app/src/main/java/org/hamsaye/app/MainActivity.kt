@@ -14,6 +14,7 @@ import android.os.Environment
 import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -29,6 +30,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -45,6 +47,8 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
     private var base = ""
+    private var deaths = 0
+    private var lastDeath = 0L
     private var files: ValueCallback<Array<Uri>>? = null
     private var asking: PermissionRequest? = null
     private var pending: (() -> Unit)? = null
@@ -59,6 +63,7 @@ class MainActivity : Activity() {
             v.setPadding(b.left, b.top, b.right, b.bottom)
             WindowInsetsCompat.CONSUMED
         }
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         EngineService.start(this)
         handle(intent)
         load()
@@ -100,8 +105,16 @@ class MainActivity : Activity() {
             }
             override fun onPageFinished(v: WebView, u: String) { pending?.invoke() }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-                // Android took the memory back; the engine still has everything
-                show(url)
+                // usually Android took the memory back; the engine still has everything.
+                // A web view that keeps crashing is broken, and trying forever would only drain the battery.
+                val now = SystemClock.elapsedRealtime()
+                deaths = if (now - lastDeath < 60_000) deaths + 1 else 1
+                lastDeath = now
+                if (deaths < 4) return true.also { show(url) }
+                root.removeView(v)
+                v.destroy()
+                web = null
+                Toast.makeText(this@MainActivity, R.string.webview, Toast.LENGTH_LONG).show()
                 return true
             }
         }
@@ -167,6 +180,8 @@ class MainActivity : Activity() {
     private fun battery() {
         val s = getPreferences(MODE_PRIVATE)
         if (s.getBoolean("asked", false) || getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) return
+        // not on the very first start: the person has not even seen the app yet
+        if (!s.getBoolean("seen", false)) return s.edit().putBoolean("seen", true).apply()
         s.edit().putBoolean("asked", true).apply()
         runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())) }
     }
@@ -245,8 +260,11 @@ class MainActivity : Activity() {
         super.onPause()
     }
 
+    @SuppressLint("GestureBackNavigation") // Android 13 and later call back() through the dispatcher set up in onCreate
     @Deprecated("plain Activity")
-    override fun onBackPressed() {
+    override fun onBackPressed() = back()
+
+    private fun back() {
         val w = web ?: return finish()
         w.evaluateJavascript("(window.hamsayeBack?hamsayeBack():false)") { if (it != "true") moveTaskToBack(true) }
     }

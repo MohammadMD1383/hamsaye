@@ -589,7 +589,8 @@ impl Core {
             _ => bail!("device belongs to someone else"),
         }
         let ip = addr.rsplit_once(':').map_or(addr.as_str(), |x| x.0).to_string();
-        let mut reach: Vec<String> = vec![format!("{ip}:{port}")];
+        // an address that we dialled ourselves works as it is, even when a router forwards it from another port
+        let mut reach: Vec<String> = vec![if initiator { addr.clone() } else { format!("{ip}:{port}") }];
         reach.extend(addrs.iter().filter(|a| a.parse::<std::net::Ipv4Addr>().is_ok()).take(8).map(|a| format!("{a}:{port}")));
         reach.dedup();
         self.db.lock().execute("UPDATE devices SET seen=?, addrs=? WHERE dev=?", params![now(), serde_json::to_string(&reach)?, dev])?;
