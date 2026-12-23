@@ -61,7 +61,7 @@
 {/snippet}
 
 {#if vis.length}
-  <div class="grid n{Math.min(vis.length, 4)}" class:many={vis.length > 1} style={vis.length === 1 ? `aspect-ratio:${ratio(vis[0])};width:min(${Math.round(Math.min(380, Math.max(190, vis[0].w ?? 380)))}px,100%)` : ''}>
+  <div class="grid n{Math.min(vis.length, 4)}" class:many={vis.length > 1} style={vis.length === 1 ? `aspect-ratio:${ratio(vis[0])};width:${Math.round(Math.min(380, 400 * ratio(vis[0]), Math.max(190, vis[0].w ?? 380)))}px` : ''}>
     {#each vis as f, i (f.root + i)}
       {@const s = fileSt(f)}
       <button class="pic" onclick={() => tap(f)} aria-label={f.name}>

@@ -44,7 +44,7 @@
         <input class="field" bind:value={name} dir="auto" maxlength="100" aria-label={t('group_name')} /><textarea class="field" rows="3" bind:value={about} dir="auto" placeholder={t('about')} aria-label={t('about')}></textarea>
         <div class="two"><button class="btn plain" onclick={() => (edit = false)}>{t('cancel')}</button><button class="btn" disabled={!name.trim()} onclick={async () => { if (await act('group.set', { chat: c.id, name, about })) edit = false }}>{t('save')}</button></div>
       {:else}
-        <h2 dir="auto">{chatName(c)}{#if p?.verified}<BadgeCheck size={19} />{/if}</h2>
+        <h2><bdi>{chatName(c)}</bdi>{#if p?.verified}<BadgeCheck size={19} />{/if}</h2>
         <span class="dim">{p ? (p.on ? t(p.on === 'on' ? 'online' : (p.on as any)) : p.seen ? t('last_seen', { t: ago(p.seen) }) : t('never_seen')) : t('member_n', { n: mem.length })}</span>
         {#if p?.status}<p class="ab" dir="auto">{p.status}</p>{/if}{#if p?.about || c.about}<p class="ab" dir="auto">{p?.about || c.about}</p>{/if}
       {/if}

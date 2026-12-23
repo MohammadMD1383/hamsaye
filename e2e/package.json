@@ -1,0 +1,1 @@
+{ "name": "hamsaye-e2e", "private": true, "type": "module", "scripts": { "test": "node people.mjs && node devices.mjs" }, "devDependencies": { "playwright": "1.63.0" } }

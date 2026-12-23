@@ -27,7 +27,7 @@
 </script>
 
 {#snippet sw(k: string, l: string, d = '', def = true)}
-  <button class="row it" role="switch" aria-checked={(S.settings[k] ?? def) === true} onclick={() => (k === 'notify' ? notif(!S.settings.notify) : setting({ [k]: !(S.settings[k] ?? def) }))}><span class="grow"><b>{l}</b>{#if d}<small>{d}</small>{/if}</span><span class="sw" aria-checked={(S.settings[k] ?? def) === true} role="presentation"></span></button>
+  <button class="row it" role="switch" aria-checked={(S.settings[k] ?? def) === true} onclick={() => (k === 'notify' ? notif(!S.settings.notify) : setting({ [k]: !(S.settings[k] ?? def) }))}><span class="grow"><b>{l}</b>{#if d}<small>{d}</small>{/if}</span><span class="sw" class:on={(S.settings[k] ?? def) === true}></span></button>
 {/snippet}
 
 <aside>

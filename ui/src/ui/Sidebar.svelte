@@ -118,7 +118,7 @@
         <span class="cut sub" dir="auto">
           {#if ty.length}<span class="ty">{ty.length === 1 ? (c.kind === 'dm' ? t('typing') : `${nameOf(ty[0])} ${t('typing')}`) : t('typing_n', { n: ty.length })}…</span>
           {:else if c.draft && S.open !== c.id}<span class="dr">✎</span> {plain(c.draft)}
-          {:else if c.last}{#if c.last.kind === 'msg' && c.kind !== 'dm' && c.kind !== 'self'}<span class="who">{nameOf(c.last.user)}:</span> {/if}{gist(c.last)}
+          {:else if c.last}{#if c.last.kind === 'msg' && c.kind !== 'dm' && c.kind !== 'self'}<bdi class="who">{nameOf(c.last.user)}:</bdi>&nbsp;{/if}{gist(c.last)}
           {:else if c.kind === 'self'}{t('saved_d')}{/if}
         </span>
         {#if c.mentions}<em class="badge">@</em>{/if}{#if c.unread}<em class="badge" class:quiet={muted(c)}>{num(c.unread)}</em>{:else if c.pin}<Pin size={14} class="mu" />{/if}

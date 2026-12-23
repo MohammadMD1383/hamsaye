@@ -81,7 +81,7 @@
   {#if group && !mine}<span class="who">{#if last}<button onclick={() => dm(m.user)} aria-label={p?.name}><Avatar id={m.user} name={p?.name} src={p?.avatar} size={34} /></button>{/if}</span>{/if}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div class="bub" class:big class:media class:tail={last && !big} style="transform:translateX({dx * (isRtl() ? -1 : 1)}px)" onclickcapture={picking ? click : undefined} onclick={click} oncontextmenu={(e) => { if (e.target instanceof HTMLAnchorElement) return; e.preventDefault(); menu(e.clientX, e.clientY) }} ondblclick={(e) => { if (!(e.target as HTMLElement).closest('button,a')) { getSelection()?.empty(); react(fast[1]) } }} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-    {#if group && !mine && first}<div class="name cut" style="--h:{hue(m.user)}" dir="auto">{p?.name ?? '…'}{#if c.members[m.user] === 'owner' || c.members[m.user] === 'admin'}<small>{t(c.members[m.user] as any)}</small>{/if}</div>{/if}
+    {#if group && !mine && first}<div class="name" style="--h:{hue(m.user)}"><bdi class="cut">{p?.name ?? '…'}</bdi>{#if c.members[m.user] === 'owner' || c.members[m.user] === 'admin'}<small>{t(c.members[m.user] as any)}</small>{/if}</div>{/if}
     {#if m.fwd}<div class="fwd">{t('fwd_from', { n: nameOf(m.fwd) })}</div>{/if}
     {#if m.reply}<button class="quote" onclick={() => jump(m.reply!)}><b class="cut">{m.quoted ? nameOf(m.quoted.user) : ''}</b><span class="cut" dir="auto">{m.quoted ? gist(m.quoted) : t('deleted_msg')}</span></button>{/if}
     {#if m.files?.length}<Media files={m.files} {mine} />{/if}
@@ -99,7 +99,7 @@
     {#if m.text}<div class="rich" class:cap={media}>{@html rich(m.text, m.mentions)}</div>{/if}
     <div class="foot" class:over={media && !m.text}>
       {#if m.reactions}<span class="rs">{#each Object.entries(m.reactions) as [e, us] (e)}<button class="r" class:on={us.includes(S.me)} onclick={(x) => (x.stopPropagation(), react(e))} title={us.map(nameOf).join(', ')} in:scale={{ start: 0.2, duration: 330, easing: backOut }} out:scale={{ duration: 120 }}><span>{e}</span>{#if us.length > 1 || group}{num(us.length)}{/if}</button>{/each}</span>{/if}
-      <span class="meta" title={full(m.ts)}>{#if m.exp}<Timer size={12} />{/if}{#if m.pinned}<Pin size={12} />{/if}{#if m.edited}{t('edited')} {/if}{clock(m.ts)}{#if mine}<Ticks r={m.rcpt} />{/if}</span>
+      <span class="meta" title={full(m.ts)}>{#if m.exp}<Timer size={12} />{/if}{#if m.pinned}<Pin size={12} />{/if}{#if m.edited}<span>{t('edited')}</span>{/if}<span>{clock(m.ts)}</span>{#if mine}<Ticks r={m.rcpt} />{/if}</span>
     </div>
   </div>
 </div>

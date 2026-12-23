@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { fly, scale, slide, fade } from 'svelte/transition'
   import { ArrowUp, BellOff, ChartBar, Check, Clock, File as FileI, Image, Mic, Paperclip, Pencil, CornerUpLeft, Smile, Trash2, X } from '@lucide/svelte'
   import { call, fileUrl, upload } from '../lib/api'
@@ -28,8 +28,8 @@
   const busy = $derived(files.some((f) => !f.f))
 
   const loadSched = async () => (sched = (await act('sched', { chat: c.id })) ?? [])
-  $effect(() => { loadSched(); if (!S.narrow) el?.focus(); return onDropped((l) => adopt(l)) as any })
-  $effect(() => { if (editing) { before = text; text = editing.text ?? ''; files = []; tick().then(() => { el?.focus(); el?.setSelectionRange(text.length, text.length) }) } })
+  $effect(() => { untrack(() => { loadSched(); if (!S.narrow) el?.focus(); onDropped(adopt) }) })
+  $effect(() => { if (editing) untrack(() => { before = text; text = editing!.text ?? ''; files = []; tick().then(() => { el?.focus(); el?.setSelectionRange(text.length, text.length) }) }) })
   $effect(() => { if (replyTo) el?.focus() })
   $effect(() => { void text; if (el) { el.style.height = '0'; el.style.height = Math.min(el.scrollHeight, innerHeight * 0.34) + 'px' } })
 

@@ -135,9 +135,19 @@ function onEvent(e: any) {
   switch (e.ev) {
     case 'people': return soon('people', 120, async () => S.ready && setPeople(await call('people')))
     case 'rooms': return soon('rooms', 120, async () => (S.rooms = await call('rooms')))
-    case 'chat': return void chats.set(e.chat.id, e.chat)
+    case 'chat': {
+      const ty = typing.get(e.chat.id), u = e.chat.last?.user
+      if (ty?.[u]) {
+        const { [u]: _, ...rest } = ty
+        typing.set(e.chat.id, rest)
+      }
+      return void chats.set(e.chat.id, e.chat)
+    }
     case 'touch': return void touch(e.chat, e.id)
-    case 'marks': return e.chat === W.chat ? soon('marks', 150, refresh) : undefined
+    case 'marks': {
+      if (e.chat === W.chat) soon('marks', 150, refresh)
+      return soon('marks' + e.chat, 200, async () => chats.has(e.chat) && chats.set(e.chat, await call('chat', { chat: e.chat })))
+    }
     case 'gone': {
       if (e.chat === W.chat) W.list = W.list.filter((m) => m.id !== e.id)
       return

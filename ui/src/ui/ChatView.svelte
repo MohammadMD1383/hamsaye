@@ -5,7 +5,7 @@
   import { call } from '../lib/api'
   import { canCall, startCall } from '../lib/call.svelte'
   import { ago, day, dayKey, gist, sysText } from '../lib/format'
-  import { act, chatAvatar, chatName, closeChat, isRtl, nameOf, newer, num, older, openChat, people, reload, S, stateSet, t, typing, W, watching, type Chat, type Message } from '../lib/store.svelte'
+  import { chatAvatar, chatName, closeChat, isRtl, nameOf, newer, num, older, openChat, people, reload, S, t, typing, W, watching, type Chat, type Message } from '../lib/store.svelte'
   import Avatar from './Avatar.svelte'
   import Bubble from './Bubble.svelte'
   import Composer from './Composer.svelte'
@@ -21,8 +21,7 @@
   const p = $derived(c.kind === 'dm' ? people.get(c.peer) : null)
   const ty = $derived(Object.keys(typing.get(c.id) ?? {}))
   const on = $derived(Object.keys(c.members).filter((u) => u === S.me || people.get(u)?.on).length)
-  const sub = $derived(ty.length ? (c.kind === 'dm' ? t('typing') : ty.length === 1 ? `${nameOf(ty[0])} ${t('typing')}` : t('typing_n', { n: ty.length })) : c.kind === 'self' ? t('saved_d') : p ? (p.status ? p.status : p.on ? t(p.on === 'on' ? 'online' : (p.on as any)) : p.seen ? t('last_seen', { t: ago(p.seen) }) : t('never_seen')) : `${t('member_n', { n: Object.keys(c.members).length })}, ${t('online_n', { n: on })}`)
-  const pos = new Map<string, number>()
+  const sub = $derived(ty.length ? (c.kind === 'dm' ? t('typing') : ty.length === 1 ? `${nameOf(ty[0])} ${t('typing')}` : t('typing_n', { n: ty.length })) : c.kind === 'self' ? t('saved_d') : p ? (p.status ? p.status : p.on ? t(p.on === 'on' ? 'online' : (p.on as any)) : p.seen ? t('last_seen', { t: ago(p.seen) }) : t('never_seen')) : `${t('member_n', { n: Object.keys(c.members).length })}${isRtl() ? '،' : ','} ${t('online_n', { n: on })}`)
 
   const bottom = (smooth = false) => box?.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
   async function toEnd() { if (!W.atEnd) { await reload(); await tick(); bottom() } else bottom(true) }
@@ -60,7 +59,7 @@
   function readUp() {
     clearTimeout(rt)
     rt = setTimeout(() => {
-      if (!box || !watching() || !c.unread) return
+      if (!box || !watching() || !c?.unread) return
       const b = box.getBoundingClientRect().bottom
       let ts = 0
       for (let i = W.list.length - 1; i >= 0; i--) { const e = document.getElementById('m-' + W.list[i].id); if (e && e.getBoundingClientRect().top < b - 20) { ts = W.list[i].ts; break } }
@@ -89,12 +88,11 @@
   const joined = (a?: Message, b?: Message) => !!a && !!b && a.kind === 'msg' && b.kind === 'msg' && a.user === b.user && Math.abs(b.ts - a.ts) < 300_000 && dayKey(a.ts) === dayKey(b.ts)
   const sel = $derived(W.list.filter((m) => picked.includes(m.id)))
   const Back = $derived(isRtl() ? ArrowRight : ArrowLeft)
-  void pos; void stateSet; void act
 </script>
 
 <svelte:window onfocus={readUp} onkeydown={(e) => { if (e.key === 'Escape' && !S.modal && !S.menu && !S.viewer) { if (picked.length) picked = []; else if (find) find = null; else if (S.panel) S.panel = null; else closeChat() } if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') { e.preventDefault(); find ??= { q: '', l: [], i: 0 } } }} />
 
-<section class="chat" role="region" aria-label={chatName(c)} ondragover={(e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); over = true } }} ondragleave={(e) => { if (!e.relatedTarget) over = false }} ondrop={(e) => { e.preventDefault(); over = false; if (e.dataTransfer?.files.length) comp?.take(e.dataTransfer.files) }}>
+<section class="chat" aria-label={chatName(c)} ondragover={(e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); over = true } }} ondragleave={(e) => { if (!e.relatedTarget) over = false }} ondrop={(e) => { e.preventDefault(); over = false; if (e.dataTransfer?.files.length) comp?.take(e.dataTransfer.files) }}>
   <header>
     {#if picked.length}
       <div class="hd" in:fly={{ y: -10, duration: 160 }}><button class="ico" onclick={() => (picked = [])} aria-label={t('cancel')}><X size={21} /></button><b class="grow">{t('selected_n', { n: picked.length })}</b><button class="ico" onclick={() => { S.modal = { kind: 'forward', msgs: sel }; picked = [] }} aria-label={t('forward')}><Forward size={21} /></button><button class="ico" onclick={() => { S.modal = { kind: 'delete', ids: [...picked], chat: c.id, all: sel.every((m) => m.user === S.me) || c.role === 'owner' || c.role === 'admin' }; picked = [] }} aria-label={t('del')}><Trash2 size={21} /></button></div>
@@ -103,7 +101,7 @@
     {:else}
       <div class="hd">
         {#if S.narrow}<button class="ico" onclick={closeChat} aria-label={t('back')}><Back size={22} /></button>{/if}
-        <button class="ttl grow" onclick={() => c.kind !== 'self' && (S.panel = S.panel === 'info' ? null : 'info')}><Avatar id={c.kind === 'dm' ? c.peer : c.id} name={chatName(c)} src={chatAvatar(c)} kind={c.kind} size={42} on={p?.on} /><span class="grow"><b class="cut nm" dir="auto">{chatName(c)}{#if p?.verified}<BadgeCheck size={16} />{/if}</b><span class="cut small sb" class:ty={ty.length} dir="auto">{sub}{#if ty.length}<i class="dots"><i></i><i></i><i></i></i>{/if}</span></span></button>
+        <button class="ttl grow" onclick={() => c.kind !== 'self' && (S.panel = S.panel === 'info' ? null : 'info')}><Avatar id={c.kind === 'dm' ? c.peer : c.id} name={chatName(c)} src={chatAvatar(c)} kind={c.kind} size={42} on={p?.on} /><span class="grow"><b class="nm"><bdi class="cut">{chatName(c)}</bdi>{#if p?.verified}<BadgeCheck size={16} />{/if}</b><span class="cut small sb" class:ty={ty.length} dir="auto">{sub}{#if ty.length}<i class="dots"><i></i><i></i><i></i></i>{/if}</span></span></button>
         {#if p && canCall}<button class="ico" onclick={() => startCall(c.peer, false)} aria-label={t('call')} disabled={!p.on}><Phone size={20} /></button><button class="ico" onclick={() => startCall(c.peer, true)} aria-label={t('vcall')} disabled={!p.on}><Video size={22} /></button>{/if}
         <button class="ico" onclick={() => (find = { q: '', l: [], i: 0 })} aria-label={t('search')}><Search size={20} /></button>
       </div>

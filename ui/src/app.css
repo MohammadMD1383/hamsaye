@@ -62,8 +62,8 @@ button.row:hover, .row.tap:hover { background: var(--hover); }
 .empty b { color: var(--ink); font-size: 1.1em; }
 .sw { position: relative; width: 46px; height: 27px; border-radius: 14px; background: color-mix(in srgb, var(--faint) 50%, transparent); transition: background 0.2s; flex: none; }
 .sw::after { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: inset-inline-start 0.26s var(--ease); }
-.sw[aria-checked='true'] { background: var(--acc); }
-.sw[aria-checked='true']::after { inset-inline-start: 22px; }
+.sw.on, .sw[aria-checked='true'] { background: var(--acc); }
+.sw.on::after, .sw[aria-checked='true']::after { inset-inline-start: 22px; }
 .seg { display: flex; padding: 3px; gap: 2px; border-radius: 13px; background: var(--hover); }
 .seg button { flex: 1; text-align: center; padding: 7px 10px; border-radius: 10px; color: var(--dim); font-weight: 550; transition: background 0.2s, color 0.2s; }
 .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px #0002; }
@@ -78,3 +78,7 @@ button.row:hover, .row.tap:hover { background: var(--hover); }
 .rich .spoiler.shown { background: color-mix(in srgb, currentColor 12%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* names keep their own direction inside, but line up with the interface */
+[dir='rtl'] .cut[dir='auto'] { text-align: right; }
+[dir='ltr'] .cut[dir='auto'] { text-align: left; }
+bdi.cut { min-width: 0; }
