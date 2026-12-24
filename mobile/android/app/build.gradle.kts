@@ -18,7 +18,13 @@ android {
         versionName = "1.0.0"
     }
     signingConfigs {
-        if (keys != null) create("release") {
+        val envStore = System.getenv("ANDROID_KEYSTORE_FILE")
+        if (envStore != null) create("release") { // the GitHub workflow
+            storeFile = file(envStore)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = "hamsaye"
+            keyPassword = storePassword
+        } else if (keys != null) create("release") {
             storeFile = rootProject.file(keys.getProperty("storeFile"))
             storePassword = keys.getProperty("storePassword")
             keyAlias = keys.getProperty("keyAlias")

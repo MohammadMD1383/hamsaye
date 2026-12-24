@@ -31,6 +31,8 @@ cd mobile/android && ./gradlew assembleRelease
 
 Without `mobile/android/keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) the package is signed with the test key: fine for trying, but later versions must be signed with the same key to install over it. Make your own key before giving the app to people.
 
+The GitHub workflow signs with the key in the repository secrets `ANDROID_KEYSTORE_BASE64` (the keystore file, in base64) and `ANDROID_KEYSTORE_PASSWORD`; the key is called `hamsaye` in it. Without them a tag does not build. For every new version, raise `versionCode` and `versionName` in `mobile/android/app/build.gradle.kts`, or phones refuse the update.
+
 ## iOS
 
 Needs a Mac with Xcode and `brew install xcodegen`.
