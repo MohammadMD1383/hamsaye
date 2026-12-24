@@ -51,5 +51,5 @@ Choose your team under Signing and run. Installing on iPhones needs an Apple dev
 
 ```sh
 cargo test -p hamsaye-core        # engine: several real engines over real sockets
-cargo build -p hamsaye-node && cd e2e && npm i && npx playwright install chromium && npm test
+cargo build -p hamsaye-node && cd e2e && npm i && npx playwright install chromium && npm test   # needs ffmpeg
 ```
