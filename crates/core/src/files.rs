@@ -537,6 +537,8 @@ impl Core {
         }
         workers.values().for_each(|w| w.abort());
         job.file.lock().sync_all()?;
+        // a quick download ends before the first periodic save; without the manifest we could not pass the file on
+        self.save_progress(&job)?;
         drop(job);
         let last = if part.starts_with(self.cache_dir()) {
             let ext = Path::new(&safe_name(&r.name)).extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();

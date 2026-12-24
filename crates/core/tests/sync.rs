@@ -364,6 +364,28 @@ async fn file_goes_to_a_group_without_flooding_the_sender() {
     assert_eq!(state(&d, &f.root), "loading");
 }
 
+/// A download that is over before progress was ever saved must still be passed on to others.
+#[tokio::test(flavor = "multi_thread")]
+async fn quickly_downloaded_file_is_shared_onwards() {
+    let ((a, x), (b, _y), (c, _z)) = (person("A").await, person("B").await, person("C").await);
+    for (p, q) in [(&a, &b), (&a, &c), (&b, &c)] {
+        meet(p, q);
+        online(p, q).await;
+    }
+    let p = big_file(x.path(), 1);
+    let f = a.add_path(&p, None).unwrap();
+    let g = a.create_group("group", "G", "", "", vec![b.my_user(), c.my_user()]).unwrap();
+    a.send_msg(&g, MsgBody { files: vec![f.clone()], ..Default::default() }).unwrap();
+    until("reference arrives", 5, || count(&b, "SELECT count(*) FROM files") == 1 && count(&c, "SELECT count(*) FROM files") == 1).await;
+    b.download(&f.root, true).unwrap();
+    until("b has it", 20, || state(&b, &f.root) == "have").await;
+    a.stop();
+    c.download(&f.root, true).unwrap();
+    until("c gets it from b", 20, || state(&c, &f.root) == "have").await;
+    let got = c.file_path(&c.db.lock(), &f.root).unwrap().unwrap().0;
+    assert_eq!(std::fs::read(got).unwrap(), std::fs::read(&p).unwrap());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn interrupted_download_resumes_after_restart() {
     let ((a, x), (b, y)) = (person("A").await, person("B").await);
